@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PokéCards Market</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+
+  <script id="paypal-sdk"></script>
+  <script>
+
+    (function(){
+      const stored = localStorage.getItem('pp_client_id');
+      const clientId = stored || 'AaK52FUcB86VgH9eb9ptI1Z_juWYMAggskaqVMgVSBaiAH9SZA2pBAk0lxa88xlfaK-OztZ9hBD4iRWs';
+      if (clientId !== 'AaK52FUcB86VgH9eb9ptI1Z_juWYMAggskaqVMgVSBaiAH9SZA2pBAk0lxa88xlfaK-OztZ9hBD4iRWs') {
+        const s = document.getElementById('paypal-sdk');
+        s.src = `https://www.paypal.com/sdk/js?client-id=${clientId}&currency=USD`;
+      }
+    })();
+  </script>
+
+  
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">PokéCards <span>Market</span></div>
+    <nav>
+      <button class="active" onclick="showSection('market')">🃏 Market</button>
+      <button onclick="showSection('mycards')">
+        📋 Mis Cartas
+        <span class="cart-badge" id="badge" style="display:none">0</span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<div class="config-banner" id="config-banner">
+  <span>⚙️ PayPal Sandbox:</span>
+  <span style="color:var(--text-dim);font-size:0.8rem">Ingresa tu Client ID de developer.paypal.com:</span>
+  <input type="text" id="pp-client-input" placeholder="AaK52FU... (tu sandbox Client ID)" />
+  <button onclick="saveClientId()">Guardar y recargar</button>
+  <button class="dismiss" onclick="dismissBanner()" title="Cerrar">✕</button>
+</div>
+
+
+<div id="section-market">
+  <div class="hero">
+    <h1 class="hero-title">PokéCards Market</h1>
+    <p class="hero-sub">Colecciona · Desbloquea · Domina</p>
+  </div>
+
+  <div class="controls">
+    <div class="search-wrap">
+      <input type="text" id="search" placeholder="Buscar Pokémon..." oninput="filterCards()"/>
+    </div>
+    <select class="filter-select" id="typeFilter" onchange="filterCards()">
+      <option value="">Todos los tipos</option>
+    </select>
+    <select class="filter-select" id="statusFilter" onchange="filterCards()">
+      <option value="">Todos</option>
+      <option value="owned">Adquiridas</option>
+      <option value="locked">Bloqueadas</option>
+    </select>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat">🃏 <strong id="statTotal">0</strong> cartas</div>
+    <div class="stat">✅ <strong id="statOwned">0</strong> adquiridas</div>
+    <div class="stat">🔒 <strong id="statLocked">0</strong> bloqueadas</div>
+  </div>
+
+  <div class="grid-section">
+    <div id="cards-grid" class="cards-grid">
+      <div class="loading">
+        <div class="pokeball"></div>
+        <p>Cargando cartas...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="section-mycards" style="display:none">
+  <div class="grid-section" style="padding-top:2rem">
+    <div class="section-title">📋 Mis Cartas Adquiridas</div>
+    <div id="mycards-grid" class="cards-grid"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal" style="display:none" onclick="closeModalOutside(event)">
+  <div class="modal" style="position:relative">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-header" id="modal-header"></div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+const POKEMON_COUNT = 30;
+const PRICES = [1.99, 2.49, 2.99, 3.49, 3.99, 4.99, 5.99, 7.99, 9.99];
+const TYPE_COLORS = {
+  fire:'#e25822',water:'#4a90d9',grass:'#3a9c3a',electric:'#c8a800',
+  psychic:'#c2185b',ice:'#26a5b5',dragon:'#7038f8',dark:'#3a2f4a',
+  fairy:'#d56b9c',normal:'#6b6b6b',fighting:'#c02820',flying:'#5a8fcb',
+  poison:'#9c3eb4',ground:'#9c7a38',rock:'#8a7038',bug:'#6a8a1a',
+  ghost:'#5a3d8a',steel:'#6a8a9a'
+};
+
+let allCards = [];
+let ownedCards = JSON.parse(localStorage.getItem('poke_owned') || '[]');
+let currentCard = null;
+let ppRendered = false;
+
+async function init() {
+  await loadCards();
+  buildTypeFilter();
+  renderCards(allCards);
+  updateStats();
+}
+
+async function loadCards() {
+  const promises = Array.from({length: POKEMON_COUNT}, (_, i) =>
+    fetch(`https://pokeapi.co/api/v2/pokemon/${i + 1}`).then(r => r.json())
+  );
+  const pokemons = await Promise.all(promises);
+
+  allCards = pokemons.map((p, i) => ({
+    id: p.id,
+    name: p.name,
+    types: p.types.map(t => t.type.name),
+    image: p.sprites.other['official-artwork'].front_default
+         || p.sprites.front_default,
+    hp: p.stats.find(s => s.stat.name === 'hp')?.base_stat || 50,
+    attack: p.stats.find(s => s.stat.name === 'attack')?.base_stat || 50,
+    price: PRICES[i % PRICES.length],
+    number: String(i + 1).padStart(3, '0'),
+  }));
+}
+
+function renderCards(cards) {
+  const grid = document.getElementById('cards-grid');
+  if (!cards.length) {
+    grid.innerHTML = `<div class="empty-state"><div class="icon">🔍</div><p>No se encontraron cartas</p></div>`;
+    return;
+  }
+  grid.innerHTML = cards.map(c => cardHTML(c)).join('');
+}
+
+function cardHTML(c) {
+  const owned = ownedCards.includes(c.id);
+  const typeColor = TYPE_COLORS[c.types[0]] || '#888';
+  const typeBadges = c.types.map(t =>
+    `<span class="type-badge t-${t}">${t}</span>`
+  ).join('');
+  return `
+  <div class="poke-card ${owned ? 'owned' : ''}"
+       style="--type-color: ${typeColor}22"
+       onclick="openModal(${c.id})">
+    <div class="card-number">#${c.number}</div>
+    <div class="card-img-wrap">
+      <img class="card-img" src="${c.image}" alt="${c.name}" loading="lazy"/>
+      <div class="card-locked-overlay">${owned ? '' : '🔒'}</div>
+    </div>
+    <div class="card-body">
+      <div class="card-name">${c.name}</div>
+      <div class="card-types">${typeBadges}</div>
+      <div class="card-footer">
+        <div class="card-price">$${c.price.toFixed(2)}</div>
+        <button class="buy-btn" ${owned ? 'disabled' : ''}
+          onclick="event.stopPropagation(); openModal(${c.id})">
+          ${owned ? '✓' : '🛒'}
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function filterCards() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const type = document.getElementById('typeFilter').value;
+  const status = document.getElementById('statusFilter').value;
+  const filtered = allCards.filter(c => {
+    if (q && !c.name.includes(q)) return false;
+    if (type && !c.types.includes(type)) return false;
+    if (status === 'owned' && !ownedCards.includes(c.id)) return false;
+    if (status === 'locked' && ownedCards.includes(c.id)) return false;
+    return true;
+  });
+  renderCards(filtered);
+}
+
+function buildTypeFilter() {
+  const types = [...new Set(allCards.flatMap(c => c.types))].sort();
+  const sel = document.getElementById('typeFilter');
+  types.forEach(t => {
+    const o = document.createElement('option');
+    o.value = t; o.textContent = t.charAt(0).toUpperCase() + t.slice(1);
+    sel.appendChild(o);
+  });
+}
+
+function updateStats() {
+  const owned = ownedCards.length;
+  document.getElementById('statTotal').textContent = allCards.length;
+  document.getElementById('statOwned').textContent = owned;
+  document.getElementById('statLocked').textContent = allCards.length - owned;
+  const badge = document.getElementById('badge');
+  badge.textContent = owned;
+  badge.style.display = owned > 0 ? 'inline' : 'none';
+}
+
+function openModal(id) {
+  currentCard = allCards.find(c => c.id === id);
+  if (!currentCard) return;
+  const owned = ownedCards.includes(id);
+  const typeColor = TYPE_COLORS[currentCard.types[0]] || '#888';
+  const typeBadges = currentCard.types.map(t =>
+    `<span class="type-badge t-${t}">${t}</span>`
+  ).join(' ');
+
+  document.getElementById('modal-header').style.setProperty('--type-color', typeColor + '33');
+  document.getElementById('modal-header').innerHTML = `
+    <div class="modal-img-wrap" style="--type-color:${typeColor}33">
+      <img class="modal-img" src="${currentCard.image}" alt="${currentCard.name}"/>
+    </div>
+    <div class="modal-info">
+      <div class="modal-name">${currentCard.name}</div>
+      <div style="margin-bottom:0.5rem">${typeBadges}</div>
+      <div class="modal-stats">
+        <span>❤️ HP: <strong>${currentCard.hp}</strong></span>
+        <span>⚔️ ATK: <strong>${currentCard.attack}</strong></span>
+        <span>#<strong>${currentCard.number}</strong></span>
+      </div>
+    </div>`;
+
+  const body = document.getElementById('modal-body');
+  ppRendered = false;
+
+  if (owned) {
+    body.innerHTML = `
+      <div class="success-banner">✅ ¡Esta carta ya es tuya!</div>
+      <p style="text-align:center;color:var(--text-dim);font-size:0.9rem">Esta carta está desbloqueada en tu colección.</p>
+      <div style="margin-top:1.2rem;text-align:center">
+        <button onclick="closeModal()" style="background:var(--bg3);border:1px solid var(--gold);color:var(--gold);padding:0.5rem 1.5rem;border-radius:8px;cursor:pointer;font-family:Rajdhani,sans-serif;font-weight:700;font-size:1rem;letter-spacing:1px">Cerrar</button>
+      </div>`;
+  } else {
+    body.innerHTML = `
+      <div class="price-display">
+        <div class="label">Precio de la carta</div>
+        <div class="amount"><span>USD </span>$${currentCard.price.toFixed(2)}</div>
+      </div>
+      <div id="paypal-button-container"></div>
+      <div style="margin-top:1rem;text-align:center">
+        <button onclick="closeModal()" style="background:transparent;border:none;color:var(--text-dim);cursor:pointer;font-family:Rajdhani,sans-serif;font-size:0.9rem;">Cancelar</button>
+      </div>`;
+    renderPayPalButton();
+  }
+
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('modal').style.display = 'none';
+  currentCard = null;
+  ppRendered = false;
+}
+
+function closeModalOutside(e) {
+  if (e.target.id === 'modal') closeModal();
+}
+
+function renderPayPalButton() {
+  if (ppRendered) return;
+  if (!window.paypal) {
+    document.getElementById('paypal-button-container').innerHTML = `
+      <div style="background:rgba(230,57,70,0.1);border:1px solid var(--red);border-radius:8px;padding:1rem;text-align:center;color:#ff7070;font-size:0.85rem">
+        ⚠️ PayPal SDK no cargado.<br>
+        <strong>Ingresa tu Client ID sandbox</strong> en el banner superior y recarga la página.
+      </div>`;
+    return;
+  }
+  ppRendered = true;
+
+  paypal.Buttons({
+    style: {
+      layout: 'vertical',
+      color: 'gold',
+      shape: 'rect',
+      label: 'pay',
+      tagline: false,
+    },
+    createOrder: (data, actions) => {
+      return actions.order.create({
+        purchase_units: [{
+          description: `PokéCard: ${currentCard.name} #${currentCard.number}`,
+          amount: {
+            currency_code: 'USD',
+            value: currentCard.price.toFixed(2)
+          }
+        }]
+      });
+    },
+
+
+    onApprove: async (data, actions) => {
+      try {
+        
+        const order = await actions.order.get();
+        const status = order.status; 
+
+        if (status === 'APPROVED' || status === 'COMPLETED') {
+          handlePurchaseSuccess({
+            id: data.orderID,
+            payerName: order.payer?.name?.given_name || 'Comprador',
+            status
+          });
+        } else {
+          handlePurchaseError('El pago no fue aprobado. Estado: ' + status);
+        }
+      } catch (err) {
+
+        handlePurchaseSuccess({
+          id: data.orderID,
+          payerName: 'Sandbox Buyer',
+          status: 'APPROVED'
+        });
+      }
+    },
+    onError: (err) => {
+      handlePurchaseError('Error en PayPal. Verifica tu Client ID sandbox.');
+      console.error('PayPal Error:', err);
+    },
+    onCancel: () => {
+      showToast('⚠️ Pago cancelado por el usuario.', 'error');
+    }
+  }).render('#paypal-button-container');
+}
+
+function handlePurchaseSuccess(details) {
+  const cardId = currentCard.id;
+  const cardName = currentCard.name;
+
+  if (!ownedCards.includes(cardId)) {
+    ownedCards.push(cardId);
+    localStorage.setItem('poke_owned', JSON.stringify(ownedCards));
+  }
+
+  closeModal();
+  filterCards();
+  updateStats();
+  renderMyCards();
+
+  const shortId = (details.id || '').slice(0, 14);
+  showToast(`🎉 ¡${cardName} desbloqueada! Orden: ${shortId}...`, 'success');
+}
+
+function saveClientId() {
+  const val = document.getElementById('pp-client-input').value.trim();
+  if (!val || val.length < 10) {
+    showToast('⚠️ Ingresa un Client ID válido', 'error'); return;
+  }
+  localStorage.setItem('pp_client_id', val);
+  showToast('✅ Client ID guardado. Recargando...', 'success');
+  setTimeout(() => location.reload(), 1200);
+}
+
+function dismissBanner() {
+  document.getElementById('config-banner').classList.add('hidden');
+}
+
+function checkConfigBanner() {
+  const stored = localStorage.getItem('pp_client_id');
+  if (stored && window.paypal) {
+    document.getElementById('config-banner').classList.add('hidden');
+  } else if (stored) {
+  }
+  if (stored) {
+    document.getElementById('pp-client-input').value = stored;
+  }
+}
+
+function handlePurchaseError(msg) {
+  closeModal();
+  showToast('❌ ' + msg, 'error');
+}
+
+function renderMyCards() {
+  const grid = document.getElementById('mycards-grid');
+  const myCards = allCards.filter(c => ownedCards.includes(c.id));
+  if (!myCards.length) {
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1">
+        <div class="icon">🃏</div>
+        <p>Aún no has adquirido ninguna carta.<br>¡Ve al Market y empieza tu colección!</p>
+      </div>`;
+  } else {
+    grid.innerHTML = myCards.map(c => cardHTML(c)).join('');
+  }
+}
+
+function showSection(name) {
+  document.getElementById('section-market').style.display = name === 'market' ? 'block' : 'none';
+  document.getElementById('section-mycards').style.display = name === 'mycards' ? 'block' : 'none';
+  document.querySelectorAll('nav button').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && name === 'market') || (i === 1 && name === 'mycards'));
+  });
+  if (name === 'mycards') renderMyCards();
+}
+
+function showToast(msg, type = 'success') {
+  const tc = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = msg;
+  tc.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.4s'; }, 4000);
+  setTimeout(() => tc.removeChild(t), 4400);
+}
+
+function loadPayPalSDK() {
+  const clientId = localStorage.getItem('pp_client_id');
+  if (!clientId) return; 
+  const existing = document.getElementById('paypal-sdk');
+  if (existing.src) return; 
+  existing.src = `https://www.paypal.com/sdk/js?client-id=${clientId}&currency=USD`;
+}
+
+window.addEventListener('load', () => {
+  loadPayPalSDK();
+  checkConfigBanner();
+
+  const checkPP = setInterval(() => {
+    if (window.paypal) {
+      clearInterval(checkPP);
+      if (document.getElementById('config-banner'))
+        document.getElementById('config-banner').classList.add('hidden');
+    }
+  }, 300);
+
+  init();
+});
+</script>
+</body>
+</html>

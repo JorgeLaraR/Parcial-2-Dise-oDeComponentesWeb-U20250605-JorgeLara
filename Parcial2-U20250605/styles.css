@@ -1,0 +1,727 @@
+
+    :root {
+      --gold: #f5c842;
+      --gold-light: #ffe882;
+      --gold-dark: #b8932a;
+      --red: #e63946;
+      --blue: #457b9d;
+      --blue-dark: #1d3557;
+      --bg: #0a0a14;
+      --bg2: #10101e;
+      --bg3: #181830;
+      --card-bg: #14142a;
+      --text: #e8e8f0;
+      --text-dim: #8888aa;
+      --green: #52b788;
+      --purple: #7b2fbe;
+      --shine: rgba(255,255,255,0.06);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.4) 0%, transparent 100%),
+        radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.3) 0%, transparent 100%),
+        radial-gradient(1px 1px at 70% 15%, rgba(255,255,255,0.5) 0%, transparent 100%),
+        radial-gradient(1px 1px at 85% 75%, rgba(255,255,255,0.3) 0%, transparent 100%),
+        radial-gradient(1px 1px at 50% 90%, rgba(255,255,255,0.4) 0%, transparent 100%),
+        radial-gradient(2px 2px at 20% 40%, rgba(245,200,66,0.2) 0%, transparent 100%),
+        radial-gradient(2px 2px at 60% 80%, rgba(69,123,157,0.2) 0%, transparent 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: linear-gradient(180deg, rgba(10,10,20,0.98) 0%, rgba(10,10,20,0.85) 100%);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(245,200,66,0.2);
+      padding: 0 2rem;
+    }
+
+    .header-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 70px;
+    }
+
+    .logo {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 1.4rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold), var(--gold-dark));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 1px;
+      text-shadow: none;
+    }
+
+    .logo span { color: var(--red); -webkit-text-fill-color: var(--red); }
+
+    nav { display: flex; gap: 0.5rem; }
+
+    nav button {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-dim);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 0.4rem 1.1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      transition: all 0.2s;
+    }
+
+    .config-banner {
+      background: linear-gradient(135deg, #2a1a00, #3a2800);
+      border-bottom: 1px solid rgba(245,200,66,0.4);
+      padding: 0.6rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.85rem;
+      flex-wrap: wrap;
+    }
+    .config-banner.hidden { display: none; }
+    .config-banner span { color: var(--gold); font-weight: 600; }
+    .config-banner input {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid rgba(245,200,66,0.4);
+      border-radius: 6px;
+      padding: 0.3rem 0.8rem;
+      color: var(--text);
+      font-family: 'Orbitron', monospace;
+      font-size: 0.75rem;
+      width: 300px;
+      outline: none;
+    }
+    .config-banner button {
+      background: var(--gold);
+      color: #1a1000;
+      border: none;
+      border-radius: 6px;
+      padding: 0.35rem 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.85rem;
+    }
+    .config-banner .dismiss { background: transparent; color: var(--text-dim); border: none; cursor: pointer; font-size: 1.2rem; margin-left: auto; }
+
+    nav button:hover, nav button.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(245,200,66,0.08);
+    }
+
+    .cart-badge {
+      background: var(--red);
+      color: white;
+      border-radius: 50%;
+      font-size: 0.65rem;
+      padding: 1px 5px;
+      margin-left: 4px;
+      font-weight: 700;
+    }
+
+    .hero {
+      position: relative;
+      text-align: center;
+      padding: 4rem 2rem 3rem;
+      z-index: 1;
+    }
+
+    .hero-title {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 900;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #fff 0%, var(--gold-light) 40%, var(--gold) 70%, var(--gold-dark) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 1rem;
+      filter: drop-shadow(0 0 30px rgba(245,200,66,0.3));
+    }
+
+    .hero-sub {
+      font-size: 1.1rem;
+      color: var(--text-dim);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .controls {
+      max-width: 1400px;
+      margin: 0 auto 2rem;
+      padding: 0 2rem;
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 1;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid rgba(245,200,66,0.2);
+      border-radius: 8px;
+      padding: 0.6rem 1rem 0.6rem 2.5rem;
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-wrap input:focus { border-color: var(--gold); }
+    .search-wrap input::placeholder { color: var(--text-dim); }
+
+    .search-wrap::before {
+      content: '🔍';
+      position: absolute;
+      left: 0.7rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.9rem;
+    }
+
+    .filter-select {
+      background: var(--bg3);
+      border: 1px solid rgba(245,200,66,0.2);
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1rem;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .stats-bar {
+      max-width: 1400px;
+      margin: 0 auto 1.5rem;
+      padding: 0 2rem;
+      display: flex;
+      gap: 2rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .stat {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      color: var(--text-dim);
+    }
+
+    .stat strong { color: var(--gold); font-size: 1rem; }
+
+    .grid-section {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 2rem 4rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .poke-card {
+      background: linear-gradient(160deg, var(--card-bg) 0%, #0e0e24 100%);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+      position: relative;
+      animation: fadeIn 0.5s ease both;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .poke-card:hover {
+      transform: translateY(-8px) scale(1.02);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 30px rgba(245,200,66,0.15);
+      border-color: rgba(245,200,66,0.4);
+    }
+
+    .poke-card.owned {
+      border-color: rgba(82,183,136,0.5);
+      box-shadow: 0 0 20px rgba(82,183,136,0.15);
+    }
+
+    .poke-card.owned::after {
+      content: '✓ ADQUIRIDA';
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--green);
+      color: white;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 3px 8px;
+      border-radius: 20px;
+    }
+
+    .card-number {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      font-family: 'Orbitron', monospace;
+      font-size: 0.6rem;
+      color: var(--text-dim);
+      opacity: 0.6;
+    }
+
+    .card-img-wrap {
+      position: relative;
+      padding: 1.5rem 1rem 0.5rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 140px;
+    }
+
+    .card-img-wrap::before {
+      content: '';
+      position: absolute;
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: var(--type-color, rgba(245,200,66,0.15));
+      filter: blur(20px);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .card-img {
+      width: 110px;
+      height: 110px;
+      object-fit: contain;
+      position: relative;
+      z-index: 1;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5));
+      transition: transform 0.3s;
+    }
+
+    .poke-card:hover .card-img {
+      transform: scale(1.1) translateY(-5px);
+    }
+
+    .card-locked-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(10,10,20,0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      opacity: 0;
+      transition: opacity 0.3s;
+      z-index: 2;
+      border-radius: 16px;
+    }
+
+    .poke-card:not(.owned):hover .card-locked-overlay {
+      opacity: 1;
+    }
+
+    .card-body {
+      padding: 0.8rem 1rem 1rem;
+    }
+
+    .card-name {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      text-transform: capitalize;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.4rem;
+    }
+
+    .card-types {
+      display: flex;
+      gap: 0.3rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.7rem;
+    }
+
+    .type-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 20px;
+      color: white;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-price {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .buy-btn {
+      background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+      color: #1a1000;
+      border: none;
+      border-radius: 6px;
+      padding: 0.35rem 0.8rem;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .buy-btn:hover { filter: brightness(1.2); transform: scale(1.05); }
+    .buy-btn:disabled {
+      background: var(--bg3);
+      color: var(--text-dim);
+      cursor: not-allowed;
+      transform: none;
+      filter: none;
+    }
+
+    .t-fire { background: #e25822; }
+    .t-water { background: #4a90d9; }
+    .t-grass { background: #3a9c3a; }
+    .t-electric { background: #c8a800; color: #1a1a00 !important; }
+    .t-psychic { background: #c2185b; }
+    .t-ice { background: #26a5b5; }
+    .t-dragon { background: #7038f8; }
+    .t-dark { background: #3a2f4a; }
+    .t-fairy { background: #d56b9c; }
+    .t-normal { background: #6b6b6b; }
+    .t-fighting { background: #c02820; }
+    .t-flying { background: #5a8fcb; }
+    .t-poison { background: #9c3eb4; }
+    .t-ground { background: #9c7a38; }
+    .t-rock { background: #8a7038; }
+    .t-bug { background: #6a8a1a; }
+    .t-ghost { background: #5a3d8a; }
+    .t-steel { background: #6a8a9a; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(6px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal {
+      background: linear-gradient(160deg, #141430 0%, #0e0e22 100%);
+      border: 1px solid rgba(245,200,66,0.3);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 460px;
+      overflow: hidden;
+      box-shadow: 0 40px 100px rgba(0,0,0,0.8), 0 0 60px rgba(245,200,66,0.1);
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      background: linear-gradient(135deg, var(--bg3), var(--card-bg));
+      padding: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      border-bottom: 1px solid rgba(245,200,66,0.15);
+    }
+
+    .modal-img-wrap {
+      position: relative;
+      width: 100px;
+      height: 100px;
+      flex-shrink: 0;
+    }
+
+    .modal-img-wrap::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: var(--type-color, rgba(245,200,66,0.2));
+      filter: blur(15px);
+    }
+
+    .modal-img {
+      width: 100px;
+      height: 100px;
+      object-fit: contain;
+      position: relative;
+      z-index: 1;
+      filter: drop-shadow(0 4px 16px rgba(0,0,0,0.5));
+    }
+
+    .modal-info { flex: 1; }
+
+    .modal-name {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      text-transform: capitalize;
+      color: var(--gold-light);
+      margin-bottom: 0.5rem;
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.3rem;
+      font-size: 0.82rem;
+      color: var(--text-dim);
+    }
+
+    .modal-stats span strong { color: var(--text); }
+
+    .modal-body {
+      padding: 1.5rem;
+    }
+
+    .price-display {
+      text-align: center;
+      margin-bottom: 1.2rem;
+    }
+
+    .price-display .label {
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 0.3rem;
+    }
+
+    .price-display .amount {
+      font-family: 'Orbitron', monospace;
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--gold);
+    }
+
+    .price-display .amount span {
+      font-size: 1rem;
+      color: var(--text-dim);
+    }
+
+    #paypal-button-container {
+      min-height: 50px;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .modal-close:hover { background: rgba(255,255,255,0.2); }
+
+    .toast-container {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .toast {
+      padding: 1rem 1.5rem;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      max-width: 340px;
+      animation: slideLeft 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+
+    @keyframes slideLeft {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .toast.success {
+      background: linear-gradient(135deg, #1a3a2a, #1e4a34);
+      border: 1px solid var(--green);
+      color: var(--green);
+    }
+
+    .toast.error {
+      background: linear-gradient(135deg, #3a1a1a, #4a1e1e);
+      border: 1px solid var(--red);
+      color: #ff7070;
+    }
+
+    .section-title {
+      font-family: 'Cinzel Decorative', serif;
+      font-size: 1.4rem;
+      color: var(--gold);
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(245,200,66,0.3), transparent);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--text-dim);
+    }
+
+    .empty-state .icon { font-size: 3rem; margin-bottom: 1rem; }
+    .empty-state p { font-size: 1rem; letter-spacing: 1px; }
+
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6rem 2rem;
+      gap: 1.5rem;
+    }
+
+    .pokeball {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, var(--red) 50%, white 50%);
+      position: relative;
+      animation: spin 1s linear infinite;
+      box-shadow: 0 0 30px rgba(230,57,70,0.4);
+    }
+
+    .pokeball::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: #333;
+      transform: translateY(-50%);
+    }
+
+    .pokeball::after {
+      content: '';
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      background: white;
+      border: 4px solid #333;
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .loading p {
+      color: var(--text-dim);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      font-size: 0.9rem;
+    }
+
+    .success-banner {
+      background: linear-gradient(135deg, rgba(82,183,136,0.15), rgba(82,183,136,0.05));
+      border: 1px solid rgba(82,183,136,0.3);
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+      color: var(--green);
+      font-weight: 600;
+      font-size: 0.95rem;
+      letter-spacing: 1px;
+      margin-bottom: 1rem;
+    }
+
+    @media (max-width: 600px) {
+      .cards-grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 1rem; }
+      .hero-title { font-size: 1.6rem; }
+      .stats-bar { gap: 1rem; flex-wrap: wrap; }
+    }
